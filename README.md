@@ -11,6 +11,18 @@ Small Go HTTP service (chi + uuid) used to show Buildkite CI downloading Go modu
 | `/id` | a new UUID |
 | `/stats?n=3,1,2` | `{"count":3,"sum":6,"mean":2,"sorted":[1,2,3]}` |
 
+## Branches
+
+| Branch | What happens on Buildkite |
+|---|---|
+| `main` | every module comes through the Socket Firewall, then `go vet` and `go test` pass |
+| `demo/blocked-dependency` | adds `github.com/google/go-cmp v0.7.0` (used by `cmp_test.go`). A custom rule in the demo org's Socket policy blocks that module, so the firewall returns 403 for its `.zip` and `go mod download` stops before anything compiles |
+
+go-cmp is Google's comparison library: pure Go, no dependencies, so nothing risky could reach the agent
+even if the block were turned off. The block needs that custom rule. The org's 0.x rule does not match
+Go, because Go versions start with `v`. Known-malicious Go modules are not used: proxy.golang.org
+already refuses them on `.info` and `.mod`, before Socket's check on the `.zip` is reached.
+
 ## How the build proves the firewall path
 
 `.buildkite/ci.sh`:
